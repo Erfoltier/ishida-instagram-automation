@@ -3,6 +3,7 @@ import path from "node:path";
 import { getIssueBody, extractReelIdFromIssueBody, isApprovalComment, commentOnIssue, closeIssue } from "../src/approval/issue";
 import { publishReelPost, buildRawGithubUrl } from "../src/publish/instagramGraph";
 import { appendPostHistory, REEL_HISTORY_PATH } from "../src/state/history";
+import { buildHashtags } from "../src/content/draftGeneration";
 
 type Manifest = { reelId: string; articleId: string; subject: string; caption: string; hashtags: string[]; videoFileName: string; coverFileName: string };
 
@@ -24,7 +25,8 @@ async function main() {
   const repository = process.env.GITHUB_REPOSITORY;
   if (!repository) throw new Error("GITHUB_REPOSITORY is not configured.");
   const rawUrl = (fileName: string) => buildRawGithubUrl(repository, "main", `reels/${reelId}/${fileName}`);
-  const caption = `${manifest.caption}\n\n${manifest.hashtags.join(" ")}`;
+  // Drafts made before the 5-tag limit carry up to 10 tags; re-cap them so publishing does not fail.
+  const caption = `${manifest.caption}\n\n${buildHashtags(manifest.hashtags).join(" ")}`;
 
   try {
     const result = await publishReelPost({ videoUrl: rawUrl(manifest.videoFileName), coverUrl: rawUrl(manifest.coverFileName), caption });

@@ -35,6 +35,22 @@ export type GeneratedDraft = {
   complianceNotes: string;
 };
 
+/** Instagram caps hashtags at 5 per post (caption + comments combined) since 2025-12-18. */
+export const MAX_HASHTAGS = 5;
+/** Always-included tags; the rest of the 5 slots go to topic-specific tags from the model. */
+export const FIXED_HASHTAGS = ["#いしだ皮フ科", "#東大宮皮膚科", "#大宮美容皮膚科"];
+
+/** Normalize tags, put the fixed tags first, dedupe, and cut to Instagram's 5-tag limit. */
+export function buildHashtags(tags: string[]): string[] {
+  return Array.from(new Set(
+    FIXED_HASHTAGS.concat(tags.map(tag => tag.trim().replace(/\s+/g, "")).filter(Boolean).map(tag => (tag.startsWith("#") ? tag : `#${tag}`)))
+  )).slice(0, MAX_HASHTAGS);
+}
+
+/** Caption rule shared by carousel and reel prompts: search keywords go in the body text, not in extra hashtags. */
+export const SEARCH_KEYWORD_INSTRUCTION = `- ハッシュタグはInstagramの制限で1投稿5個までです。「#いしだ皮フ科」「#東大宮皮膚科」「#大宮美容皮膚科」は自動で付けるので、hashtagsにはテーマの施術名・悩み名のハッシュタグを2個だけ作る（地域名のハッシュタグは作らない）。
+- Instagramは本文の文字も検索対象です。captionの最初の2〜3行に「東大宮」または「大宮」と、テーマの施術名・悩み名を、自然な文章の中で1回ずつ入れる（例:「東大宮のいしだ皮フ科では、〇〇の相談を…」）。同じ言葉の繰り返しや、単語の羅列はしない。`;
+
 export function assertNoBannedPatterns(combinedText: string) {
   const matched = BANNED_PATTERNS.filter(pattern => new RegExp(pattern, "i").test(combinedText));
   if (matched.length > 0) throw new MedicalAdvertisingCopyError(matched);
@@ -97,7 +113,7 @@ async function createPostCopyOnce(theme: ScheduledTheme, sourceText: string, ext
 - 下に渡す「参照テキスト（公式サイトの実際の記載）」に書かれている事実だけを根拠にする。参照テキストにない効果・数値・保証を作り出さない。
 - 「人それぞれです」「選択肢を検討しましょう」のような、何も言っていない一般論の締めくくりを使わない。必ず参照テキストから拾った具体的な情報（原因の名称、比較対象、回数の目安、対象者の具体例など）を書く。
 - 一文一文が、その投稿でしか成立しない具体的な内容になっているか自問し、他のどんなテーマにも使い回せる文なら書き直す。
-- 地域SEOとして埼玉、大宮、東大宮を含むハッシュタグを8〜10個作る。
+${SEARCH_KEYWORD_INSTRUCTION}
 - captionは本文約10行を目安に、画像より詳しい説明を書く。「まずは相談」だけで終わらせず、対象・方法・費用・期間・制限・リスクのうち画像にない新しい情報を加える。`,
     user: `今回の投稿テーマは「${theme.subject}」（記事ID: ${theme.articleId}、対象読者: ${theme.persona}）です。${theme.request}
 
@@ -128,11 +144,7 @@ primarySubjectには単一の悩み・治療・告知だけを12文字以内で�
   const combined = `${draft.headline} ${subheadline} ${draft.caption} ${draft.hashtags.join(" ")}`;
   assertNoBannedPatterns(combined);
 
-  const hashtags = Array.from(new Set(
-    ["#埼玉美容皮膚科", "#大宮美容皮膚科", "#東大宮皮膚科", "#いしだ皮フ科"].concat(
-      draft.hashtags.map(tag => (tag.startsWith("#") ? tag : `#${tag}`))
-    )
-  )).slice(0, 10);
+  const hashtags = buildHashtags(draft.hashtags);
 
   const primarySourceUrl = theme.sourceUrls[0];
   const eyebrowBase = theme.category?.label ?? "NEWS";

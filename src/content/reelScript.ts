@@ -5,6 +5,8 @@ import {
   CLINIC_INFO_BLOCK,
   MedicalAdvertisingCopyError,
   assertNoBannedPatterns,
+  buildHashtags,
+  SEARCH_KEYWORD_INSTRUCTION,
 } from "./draftGeneration";
 import type { ScheduledTheme } from "./themes";
 
@@ -101,7 +103,7 @@ async function createReelScriptOnce(theme: ScheduledTheme, sourceText: string, e
 - 「人それぞれです」「選択肢を検討しましょう」のような何も言っていない一般論は禁止。
 - closingは診察・相談への穏やかな誘導にする（予約を急かさない）。クリニック名・アクセス・予約導線は動画テンプレート側で固定表示するので、closingには書かない。
 - captionは本文約8行。動画にない補足情報（対象・方法・期間・制限・リスクなど）を参照テキストから加える。
-- 地域SEOとして埼玉、大宮、東大宮を含むハッシュタグを8〜10個作る。`,
+${SEARCH_KEYWORD_INSTRUCTION}`,
     user: `今回のリールのテーマは「${theme.subject}」（記事ID: ${theme.articleId}、対象読者: ${theme.persona}）です。${theme.request}
 動画を見た人に促す次の行動: ${theme.nextAction}
 
@@ -120,11 +122,7 @@ imageSearchQueryは冒頭シーンの背景写真をAI生成するための被�
   const cliches = AI_CLICHE_PATTERNS.filter(pattern => onScreenText.includes(pattern));
   if (cliches.length > 0) throw new ReelScriptFormatError([`AIっぽい定型句（${cliches.join("、")}）を使わない`]);
 
-  const hashtags = Array.from(new Set(
-    ["#埼玉美容皮膚科", "#大宮美容皮膚科", "#東大宮皮膚科", "#いしだ皮フ科"].concat(
-      script.hashtags.map(tag => (tag.startsWith("#") ? tag : `#${tag}`))
-    )
-  )).slice(0, 10);
+  const hashtags = buildHashtags(script.hashtags);
 
   return {
     ...script,

@@ -3,6 +3,7 @@ import path from "node:path";
 import { getIssueBody, extractDraftIdFromIssueBody, isApprovalComment, commentOnIssue, closeIssue } from "../src/approval/issue";
 import { publishCarouselPost, buildRawGithubUrl } from "../src/publish/instagramGraph";
 import { appendPostHistory } from "../src/state/history";
+import { buildHashtags } from "../src/content/draftGeneration";
 
 type Manifest = { draftId: string; articleId?: string; subject: string; caption: string; hashtags: string[]; slides: Array<{ order: number; fileName: string }> };
 
@@ -29,7 +30,8 @@ async function main() {
     .sort((a, b) => a.order - b.order)
     .map(slide => buildRawGithubUrl(repository, "main", `drafts/${draftId}/${slide.fileName}`));
 
-  const caption = `${manifest.caption}\n\n${manifest.hashtags.join(" ")}`;
+  // Drafts made before the 5-tag limit carry up to 10 tags; re-cap them so publishing does not fail.
+  const caption = `${manifest.caption}\n\n${buildHashtags(manifest.hashtags).join(" ")}`;
 
   try {
     const result = await publishCarouselPost({ imageUrls, caption });
