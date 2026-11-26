@@ -38,7 +38,7 @@ export type GeneratedDraft = {
 /** Instagram caps hashtags at 5 per post (caption + comments combined) since 2025-12-18. */
 export const MAX_HASHTAGS = 5;
 /** Always-included tags; the rest of the 5 slots go to topic-specific tags from the model. */
-export const FIXED_HASHTAGS = ["#いしだ皮フ科", "#東大宮皮膚科", "#大宮美容皮膚科"];
+export const FIXED_HASHTAGS = ["#埼玉", "#大宮", "#美容皮膚科"];
 
 /** Normalize tags, put the fixed tags first, dedupe, and cut to Instagram's 5-tag limit. */
 export function buildHashtags(tags: string[]): string[] {
@@ -48,7 +48,7 @@ export function buildHashtags(tags: string[]): string[] {
 }
 
 /** Caption rule shared by carousel and reel prompts: search keywords go in the body text, not in extra hashtags. */
-export const SEARCH_KEYWORD_INSTRUCTION = `- ハッシュタグはInstagramの制限で1投稿5個までです。「#いしだ皮フ科」「#東大宮皮膚科」「#大宮美容皮膚科」は自動で付けるので、hashtagsにはテーマの施術名・悩み名のハッシュタグを2個だけ作る（地域名のハッシュタグは作らない）。
+export const SEARCH_KEYWORD_INSTRUCTION = `- ハッシュタグはInstagramの制限で1投稿5個までです。「#埼玉」「#大宮」「#美容皮膚科」は自動で付けるので、hashtagsにはちょうど2個だけ、1個目にテーマの施術名（例: #ハイフ）、2個目にそのテーマのその他のキーワード1つ（悩み名など。例: #たるみ）を入れる。地域名・クリニック名・「皮膚科」を含むハッシュタグは作らない。
 - Instagramは本文の文字も検索対象です。captionの最初の2〜3行に「東大宮」または「大宮」と、テーマの施術名・悩み名を、自然な文章の中で1回ずつ入れる（例:「東大宮のいしだ皮フ科では、〇〇の相談を…」）。同じ言葉の繰り返しや、単語の羅列はしない。`;
 
 export function assertNoBannedPatterns(combinedText: string) {
